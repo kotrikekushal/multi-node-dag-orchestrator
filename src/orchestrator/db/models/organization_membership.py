@@ -2,8 +2,10 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     Uuid,
@@ -22,6 +24,14 @@ class OrganizationMembership(Base):
             "user_id",
             "organization_id",
             name="uq_user_organization",
+        ),
+        CheckConstraint(
+            "role IN ('admin', 'operator', 'viewer')",
+            name="valid_organization_role",
+        ),
+        Index(
+            "ix_organization_memberships_organization_id",
+            "organization_id",
         ),
     )
 
