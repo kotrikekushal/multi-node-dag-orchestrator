@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     kafka_bootstrap_servers: str = "localhost:9092"
 
+    jwt_secret_key: SecretStr
+    access_token_expire_minutes: int = 15
+
 
 @lru_cache
 def get_settings() -> Settings:
