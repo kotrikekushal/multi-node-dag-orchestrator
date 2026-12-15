@@ -23,6 +23,8 @@ class Settings(BaseSettings):
 
     jwt_secret_key: SecretStr
     access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
+    session_absolute_expire_days: int = 30
 
 
 @lru_cache

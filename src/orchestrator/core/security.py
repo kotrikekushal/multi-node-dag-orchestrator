@@ -1,7 +1,8 @@
 from pwdlib import PasswordHash
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
-
+import secrets
+from hashlib import sha256
 import jwt
 
 from orchestrator.core.config import get_settings
@@ -52,3 +53,10 @@ def decode_access_token(token: str) -> dict:
         settings.jwt_secret_key.get_secret_value(),
         algorithms=[JWT_ALGORITHM],
     )
+
+def generate_refresh_token() -> str:
+    return secrets.token_urlsafe(64)
+
+
+def hash_refresh_token(token: str) -> str:
+    return sha256(token.encode("utf-8")).hexdigest()
