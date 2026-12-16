@@ -1,5 +1,5 @@
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -7,20 +7,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from orchestrator.core.config import get_settings
 from orchestrator.core.security import (
+    create_access_token,
     generate_refresh_token,
+    hash_password,
     hash_refresh_token,
+    verify_password,
 )
 from orchestrator.db.models.auth_session import AuthSession
 from orchestrator.db.models.refresh_token import RefreshToken
-from orchestrator.core.security import hash_password
 from orchestrator.db.models.user import User
-from orchestrator.core.security import (
-    create_access_token,
-    generate_refresh_token,
-    hash_refresh_token,
-    hash_password,
-    verify_password,
-)
 
 settings = get_settings()
 
@@ -87,7 +82,7 @@ async def create_auth_session(
     db: AsyncSession,
     user_id: UUID,
 ) -> tuple[AuthSession, str]:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     absolute_expires_at = now + timedelta(
         days=settings.session_absolute_expire_days
@@ -148,7 +143,7 @@ async def rotate_refresh_token(
     if auth_session is None:
         return None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if token_record.consumed_at is not None:
         auth_session.revoked_at = auth_session.revoked_at or now
@@ -219,7 +214,7 @@ async def revoke_auth_session(
     if auth_session is None:
         return False
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     auth_session.revoked_at = now
 
     token_result = await db.execute(
@@ -241,7 +236,7 @@ async def get_active_sessions(
     user_id: UUID,
 ) -> list[AuthSession]:
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     result = await db.execute(
         select(AuthSession)
@@ -260,7 +255,7 @@ async def revoke_all_auth_sessions(
     user_id: UUID,
 ) -> int:
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     result = await db.execute(
         select(AuthSession)

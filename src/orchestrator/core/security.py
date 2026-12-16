@@ -1,9 +1,10 @@
-from pwdlib import PasswordHash
-from datetime import datetime, timedelta, timezone
-from uuid import UUID
 import secrets
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from uuid import UUID
+
 import jwt
+from pwdlib import PasswordHash
 
 from orchestrator.core.config import get_settings
 
@@ -33,7 +34,7 @@ def create_access_token(
     user_id: UUID,
     session_id: UUID,
 ) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": str(user_id),

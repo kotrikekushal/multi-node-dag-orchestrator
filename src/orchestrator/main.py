@@ -1,8 +1,8 @@
 
 from fastapi import FastAPI
 
-from orchestrator.core.config import get_settings
 from orchestrator.api.routes.auth import router as auth_router
+from orchestrator.core.config import get_settings
 
 settings = get_settings()
 

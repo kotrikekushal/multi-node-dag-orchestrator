@@ -32,7 +32,6 @@ from orchestrator.services.auth_service import (
     rotate_refresh_token,
 )
 
-
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"],

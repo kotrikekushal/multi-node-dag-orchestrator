@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -17,26 +17,12 @@ from orchestrator.core.security import decode_access_token
 from orchestrator.db.models.auth_session import AuthSession
 from orchestrator.db.models.user import User
 
-
 bearer_scheme = HTTPBearer()
 
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Annotated
-from uuid import UUID
 
-import jwt
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from orchestrator.core.database import get_db_session
-from orchestrator.core.security import decode_access_token
-from orchestrator.db.models.auth_session import AuthSession
-from orchestrator.db.models.user import User
-
+from fastapi.security import HTTPBearer
 
 bearer_scheme = HTTPBearer()
 
@@ -79,7 +65,7 @@ async def get_current_user(
             User.is_active.is_(True),
             AuthSession.id == session_id,
             AuthSession.revoked_at.is_(None),
-            AuthSession.absolute_expires_at > datetime.now(timezone.utc),
+            AuthSession.absolute_expires_at > datetime.now(UTC),
         )
     )
 

@@ -1,5 +1,4 @@
 
-import pytest
 import jwt
 
 BASE_URL = "/auth"
