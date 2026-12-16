@@ -16,9 +16,9 @@ class Settings(BaseSettings):
     app_name: str = "Multi-Node DAG Orchestrator"
     environment: str = "development"
     log_level: str = "INFO"
-
+    
     database_url: SecretStr
-
+    test_database_url: SecretStr | None = None
     kafka_bootstrap_servers: str = "localhost:9092"
 
     jwt_secret_key: SecretStr
