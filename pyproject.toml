@@ -16,6 +16,7 @@ authors = [
 dependencies = [
     "alembic>=1.20.1",
     "confluent-kafka>=2.16.2",
+    "email-validator>=2.4.0",
     "fastapi>=0.168.0",
     "httpx>=0.29.0",
     "psycopg[binary]>=3.3.10",
@@ -41,6 +42,7 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
 addopts = "-ra"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
@@ -51,6 +53,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
