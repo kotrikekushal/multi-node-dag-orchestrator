@@ -28,11 +28,16 @@ def verify_password(
     )
 
 
-def create_access_token(user_id: UUID) -> str:
+
+def create_access_token(
+    user_id: UUID,
+    session_id: UUID,
+) -> str:
     now = datetime.now(timezone.utc)
 
     payload = {
         "sub": str(user_id),
+        "sid": str(session_id),
         "type": "access",
         "iat": now,
         "exp": now + timedelta(
@@ -48,11 +53,22 @@ def create_access_token(user_id: UUID) -> str:
 
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(
+    payload = jwt.decode(
         token,
         settings.jwt_secret_key.get_secret_value(),
         algorithms=[JWT_ALGORITHM],
+        options={
+            "require": ["sub", "sid", "type", "iat", "exp"],
+        },
     )
+
+    if payload["type"] != "access":
+        raise jwt.InvalidTokenError("Invalid token type")
+
+    UUID(payload["sub"])
+    UUID(payload["sid"])
+
+    return payload
 
 def generate_refresh_token() -> str:
     return secrets.token_urlsafe(64)
