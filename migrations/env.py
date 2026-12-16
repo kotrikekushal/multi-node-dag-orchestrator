@@ -11,8 +11,10 @@ from alembic import context
 from orchestrator.core.config import get_settings
 from orchestrator.db.base import Base
 from orchestrator.db.models import (
+    AuthSession,
     Organization,
     OrganizationMembership,
+    RefreshToken,
     User,
 )
 
