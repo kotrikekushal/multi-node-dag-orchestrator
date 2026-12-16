@@ -37,16 +37,6 @@ class AuthSession(Base):
         nullable=False,
     )
 
-    refresh_token_hash: Mapped[str] = mapped_column(
-        String(255),
-        nullable=False,
-    )
-
-    refresh_token_expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-    )
-
     absolute_expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
