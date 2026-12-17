@@ -1,7 +1,15 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, String, Uuid, func
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Index,
+    String,
+    Uuid,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from orchestrator.db.base import Base
@@ -9,6 +17,14 @@ from orchestrator.db.base import Base
 
 class Organization(Base):
     __tablename__ = "organizations"
+
+    __table_args__ = (
+        Index(
+            "uq_organizations_slug_lower",
+            func.lower(text("slug")),
+            unique=True,
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -23,13 +39,13 @@ class Organization(Base):
 
     slug: Mapped[str] = mapped_column(
         String(100),
-        unique=True,
         nullable=False,
     )
 
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         default=True,
+        server_default=text("true"),
         nullable=False,
     )
 
