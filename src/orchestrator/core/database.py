@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -24,5 +23,4 @@ SessionFactory = async_sessionmaker(
 
 async def get_db_session():
     async with SessionFactory() as session:
-        async with session.begin():
-            yield session
+        yield session

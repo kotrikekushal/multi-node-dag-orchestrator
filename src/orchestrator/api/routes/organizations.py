@@ -49,11 +49,20 @@ async def create_organization_endpoint(
             user_id=current_user.user.id,
             organization_data=organization_data,
         )
+
+        await db.commit()
+
     except IntegrityError:
+        await db.rollback()
+
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An organization with this slug already exists.",
         ) from None
+
+    except Exception:
+        await db.rollback()
+        raise
 
     return organization
 
@@ -115,16 +124,29 @@ async def modify_organization(
             user_id=current_user.user.id,
             organization_data=organization_data,
         )
+
+        if organization is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Organization not found or you don't have permission to update it.",
+            )
+
+        await db.commit()
+
+    except HTTPException:
+        await db.rollback()
+        raise
+
     except IntegrityError:
+        await db.rollback()
+
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An organization with this slug already exists.",
         ) from None
 
-    if organization is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found or you don't have permission to update it.",
-        )
+    except Exception:
+        await db.rollback()
+        raise
 
     return organization

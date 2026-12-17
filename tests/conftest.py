@@ -57,7 +57,6 @@ async def override_get_db_session():
     async with TestSessionFactory() as session:
         yield session
 
-
 async def create_test_tables():
     async with test_engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)

@@ -113,5 +113,6 @@ async def update_organization(
         organization.name = update_data["name"]
 
     await db.flush()
+    await db.refresh(organization)
 
     return organization
