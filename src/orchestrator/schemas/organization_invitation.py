@@ -45,3 +45,6 @@ class OrganizationInvitationResponse(BaseModel):
     expired_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+class OrganizationInvitationCreatedResponse(OrganizationInvitationResponse):
+    token: str
