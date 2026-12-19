@@ -146,8 +146,8 @@ async def change_member_role(
         )
 
     membership.role = new_role
-
     await db.flush()
+    await db.refresh(membership)
 
     return membership
 
@@ -183,6 +183,7 @@ async def suspend_member(
     membership.status = "suspended"
 
     await db.flush()
+    await db.refresh(membership)
 
     return membership
 
@@ -219,6 +220,7 @@ async def remove_member(
     membership.removed_at = datetime.now(UTC)
 
     await db.flush()
+    await db.refresh(membership)
 
     return membership
 
@@ -255,6 +257,6 @@ async def reactivate_member(
     membership.removed_at = None
 
     await db.flush()
+    await db.refresh(membership)
 
     return membership
- 
