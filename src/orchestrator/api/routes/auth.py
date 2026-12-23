@@ -296,4 +296,4 @@ async def revoke_session(
 
     except Exception:
         await db.rollback()
-        raise
+        raise        
