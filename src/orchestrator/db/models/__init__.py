@@ -6,3 +6,12 @@ from orchestrator.db.models.user import User
 from orchestrator.db.models.organization_invitation import OrganizationInvitation
 from orchestrator.db.models.workflow import Workflow
 from orchestrator.db.models.workflow_version import WorkflowVersion
+from orchestrator.db.models.workflow_execution import WorkflowExecution
+from orchestrator.db.models.node_execution import NodeExecution
+from orchestrator.db.models.task_attempt import TaskAttempt
+from orchestrator.db.models.worker_instance import WorkerInstance
+from orchestrator.db.models.outbox_event import OutboxEvent
+from orchestrator.db.models.inbox_message import InboxMessage
+from orchestrator.db.models.idempotency_record import IdempotencyRecord
+from orchestrator.db.models.compensation_execution import CompensationExecution
+from orchestrator.db.models.execution_event import ExecutionEvent
