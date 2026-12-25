@@ -11,6 +11,7 @@ from sqlalchemy import (
     Uuid,
     func,
     text,
+    ForeignKeyConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -22,6 +23,26 @@ class WorkflowExecution(Base):
     __tablename__ = "workflow_executions"
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["workflow_id", "organization_id"],
+            ["workflows.id", "workflows.organization_id"],
+            name="fk_workflow_executions_workflow_organization",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["workflow_version_id", "workflow_id"],
+            ["workflow_versions.id", "workflow_versions.workflow_id"],
+            name="fk_workflow_executions_version_workflow",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            """
+            (idempotency_key IS NULL AND request_hash IS NULL)
+            OR
+            (idempotency_key IS NOT NULL AND request_hash IS NOT NULL)
+            """,
+            name="ck_workflow_executions_idempotency_pair",
+        ),
         CheckConstraint(
             "status IN ("
             "'PENDING', 'RUNNING', 'CANCELLING', 'COMPENSATING', "
@@ -114,19 +135,16 @@ class WorkflowExecution(Base):
 
     organization_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("organizations.id", ondelete="RESTRICT"),
         nullable=False,
     )
 
     workflow_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("workflows.id", ondelete="RESTRICT"),
         nullable=False,
     )
 
     workflow_version_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("workflow_versions.id", ondelete="RESTRICT"),
         nullable=False,
     )
 
