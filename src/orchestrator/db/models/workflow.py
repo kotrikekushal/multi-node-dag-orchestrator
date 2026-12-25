@@ -10,6 +10,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -77,5 +78,10 @@ class Workflow(Base):
         CheckConstraint(
             "status IN ('draft', 'active', 'archived')",
             name="valid_status",
+        ),
+        UniqueConstraint(
+            "id",
+            "organization_id",
+            name="uq_workflows_id_organization",
         ),
     )
