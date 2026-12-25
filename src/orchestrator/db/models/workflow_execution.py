@@ -12,6 +12,7 @@ from sqlalchemy import (
     func,
     text,
     ForeignKeyConstraint,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -23,6 +24,25 @@ class WorkflowExecution(Base):
     __tablename__ = "workflow_executions"
 
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "organization_id",
+            name="uq_workflow_executions_id_organization",
+        ),
+        CheckConstraint(
+            """
+            (
+            status IN ('SUCCEEDED', 'FAILED', 'CANCELLED', 'TIMED_OUT')
+            AND completed_at IS NOT NULL
+            )
+            OR
+            (
+            status NOT IN ('SUCCEEDED', 'FAILED', 'CANCELLED', 'TIMED_OUT')
+            AND completed_at IS NULL
+            )
+            """,
+            name="ck_workflow_executions_terminal_time",
+        ),
         ForeignKeyConstraint(
             ["workflow_id", "organization_id"],
             ["workflows.id", "workflows.organization_id"],
