@@ -5,12 +5,13 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
-    ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
     Uuid,
     func,
+    ForeignKey,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -22,6 +23,12 @@ class ExecutionEvent(Base):
     __tablename__ = "execution_events"
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["node_execution_id", "execution_id"],
+            ["node_executions.id", "node_executions.execution_id"],
+            name="fk_execution_events_node_execution",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(
             "event_type IN ("
             "'EXECUTION_CREATED', 'EXECUTION_STARTED', "
@@ -71,9 +78,9 @@ class ExecutionEvent(Base):
 
     node_execution_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("node_executions.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    
 
     sequence_number: Mapped[int] = mapped_column(
         Integer,
