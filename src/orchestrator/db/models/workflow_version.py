@@ -81,4 +81,9 @@ class WorkflowVersion(Base):
             "status IN ('draft', 'published')",
             name="valid_status"
         ),
+        UniqueConstraint(
+            "id",
+            "workflow_id",
+            name="uq_workflow_versions_id_workflow",
+        ),
     )
