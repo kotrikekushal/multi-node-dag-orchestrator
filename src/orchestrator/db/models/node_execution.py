@@ -26,6 +26,29 @@ class NodeExecution(Base):
 
     __table_args__ = (
         UniqueConstraint(
+    "id",
+    "execution_id",
+    name="uq_node_executions_id_execution",
+),
+CheckConstraint(
+    """
+    (
+        status IN (
+            'SUCCEEDED', 'FAILED', 'CANCELLED', 'TIMED_OUT', 'SKIPPED'
+        )
+        AND completed_at IS NOT NULL
+    )
+    OR
+    (
+        status NOT IN (
+            'SUCCEEDED', 'FAILED', 'CANCELLED', 'TIMED_OUT', 'SKIPPED'
+        )
+        AND completed_at IS NULL
+    )
+    """,
+    name="ck_node_executions_terminal_time",
+),
+        UniqueConstraint(
             "execution_id",
             "node_id",
             name="uq_node_executions_execution_node",
