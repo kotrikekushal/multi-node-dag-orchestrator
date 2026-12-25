@@ -5,14 +5,13 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
+    ForeignKeyConstraint,
     Index,
     String,
     Text,
     UniqueConstraint,
     Uuid,
     func,
-    text,
-    ForeignKey,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -24,6 +23,24 @@ class IdempotencyRecord(Base):
     __tablename__ = "idempotency_records"
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["execution_id", "organization_id"],
+            [
+                "workflow_executions.id",
+                "workflow_executions.organization_id",
+            ],
+            name="fk_idempotency_records_execution_organization",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["node_execution_id", "execution_id"],
+            [
+                "node_executions.id",
+                "node_executions.execution_id",
+            ],
+            name="fk_idempotency_records_node_execution",
+            ondelete="RESTRICT",
+        ),
         UniqueConstraint(
             "organization_id",
             "idempotency_key",
@@ -35,9 +52,15 @@ class IdempotencyRecord(Base):
         ),
         CheckConstraint(
             """
-            (status = 'COMPLETED' AND completed_at IS NOT NULL)
+            (
+                status IN ('COMPLETED', 'FAILED')
+                AND completed_at IS NOT NULL
+            )
             OR
-            (status != 'COMPLETED' AND completed_at IS NULL)
+            (
+                status = 'PROCESSING'
+                AND completed_at IS NULL
+            )
             """,
             name="ck_idempotency_records_completed_time",
         ),
@@ -65,13 +88,11 @@ class IdempotencyRecord(Base):
 
     execution_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("workflow_executions.id", ondelete="RESTRICT"),
         nullable=False,
     )
 
     node_execution_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("node_executions.id", ondelete="RESTRICT"),
         nullable=False,
     )
 

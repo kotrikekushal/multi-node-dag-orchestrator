@@ -14,7 +14,6 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
-    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -50,6 +49,37 @@ class TaskAttempt(Base):
         CheckConstraint(
             "fencing_token > 0",
             name="ck_task_attempts_fencing_token",
+        ),
+        CheckConstraint(
+            """
+            (
+                status IN ('CLAIMED', 'RUNNING')
+                AND lease_expires_at IS NOT NULL
+            )
+            OR
+            (
+                status NOT IN ('CLAIMED', 'RUNNING')
+                AND lease_expires_at IS NULL
+            )
+            """,
+            name="ck_task_attempts_lease",
+        ),
+        CheckConstraint(
+            """
+            (
+                status IN (
+                    'SUCCEEDED', 'FAILED', 'TIMED_OUT',
+                    'CANCELLED', 'ABANDONED'
+                )
+                AND completed_at IS NOT NULL
+            )
+            OR
+            (
+                status IN ('CLAIMED', 'RUNNING')
+                AND completed_at IS NULL
+            )
+            """,
+            name="ck_task_attempts_terminal_time",
         ),
         CheckConstraint(
             """
