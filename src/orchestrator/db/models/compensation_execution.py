@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
-    ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -13,6 +13,7 @@ from sqlalchemy import (
     Uuid,
     func,
     text,
+    UniqueConstraint
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -24,6 +25,32 @@ class CompensationExecution(Base):
     __tablename__ = "compensation_executions"
 
     __table_args__ = (
+        ForeignKeyConstraint(
+    ["node_execution_id", "execution_id"],
+    ["node_executions.id", "node_executions.execution_id"],
+    name="fk_compensation_executions_node_execution",
+    ondelete="RESTRICT",
+),
+UniqueConstraint(
+    "execution_id",
+    "sequence_number",
+    name="uq_compensation_executions_execution_sequence",
+),
+
+CheckConstraint(
+    """
+    (
+        status IN ('SUCCEEDED', 'FAILED', 'SKIPPED')
+        AND completed_at IS NOT NULL
+    )
+    OR
+    (
+        status NOT IN ('SUCCEEDED', 'FAILED', 'SKIPPED')
+        AND completed_at IS NULL
+    )
+    """,
+    name="ck_compensation_executions_terminal_time",
+),
         CheckConstraint(
             "status IN ("
             "'PENDING', 'RUNNING', 'SUCCEEDED', "
@@ -71,13 +98,11 @@ class CompensationExecution(Base):
 
     execution_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("workflow_executions.id", ondelete="RESTRICT"),
         nullable=False,
     )
 
     node_execution_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("node_executions.id", ondelete="RESTRICT"),
         nullable=False,
     )
 
