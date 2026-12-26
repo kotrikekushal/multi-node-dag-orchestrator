@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -12,6 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from orchestrator.db.models.node_execution import NodeExecution
 from orchestrator.db.models.task_attempt import TaskAttempt
 from orchestrator.db.models.worker_instance import WorkerInstance
+
+
+# ---------------------------------------------------------------------
+# Custom exceptions
+# ---------------------------------------------------------------------
 
 
 class TaskAttemptServiceError(Exception):
@@ -48,13 +54,10 @@ class TaskAttemptValidationError(TaskAttemptServiceError):
 
 ACTIVE_ATTEMPT_STATUSES = {"CLAIMED", "RUNNING"}
 
-TERMINAL_ATTEMPT_STATUSES = {
-    "SUCCEEDED",
-    "FAILED",
-    "TIMED_OUT",
-    "CANCELLED",
-    "ABANDONED",
-}
+
+# ---------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------
 
 
 def _utc_now() -> datetime:
@@ -67,6 +70,8 @@ async def _get_node_execution(
     execution_id: UUID,
     node_execution_id: UUID,
 ) -> NodeExecution:
+    """Retrieve and lock a node execution."""
+
     statement = (
         select(NodeExecution)
         .where(
@@ -87,32 +92,14 @@ async def _get_node_execution(
     return node_execution
 
 
-async def _get_worker(
-    db: AsyncSession,
-    *,
-    worker_instance_id: UUID,
-) -> WorkerInstance:
-    statement = (
-        select(WorkerInstance)
-        .where(WorkerInstance.id == worker_instance_id)
-        .with_for_update()
-    )
-
-    result = await db.execute(statement)
-    worker = result.scalar_one_or_none()
-
-    if worker is None:
-        raise WorkerNotFoundError("Worker not found.")
-
-    return worker
-
-
 async def _get_task_attempt(
     db: AsyncSession,
     *,
     node_execution_id: UUID,
     attempt_id: UUID,
 ) -> TaskAttempt:
+    """Retrieve and lock a task attempt."""
+
     statement = (
         select(TaskAttempt)
         .where(
@@ -133,11 +120,37 @@ async def _get_task_attempt(
     return attempt
 
 
+async def _get_worker(
+    db: AsyncSession,
+    *,
+    worker_instance_id: UUID,
+) -> WorkerInstance:
+    """Retrieve and lock a worker."""
+
+    statement = (
+        select(WorkerInstance)
+        .where(WorkerInstance.id == worker_instance_id)
+        .with_for_update()
+    )
+
+    result = await db.execute(statement)
+    worker = result.scalar_one_or_none()
+
+    if worker is None:
+        raise WorkerNotFoundError("Worker not found.")
+
+    return worker
+
+
 def _validate_current_attempt(
     node_execution: NodeExecution,
     attempt: TaskAttempt,
     fencing_token: int,
+    *,
+    now: datetime,
 ) -> None:
+    """Validate ownership and lease of the current attempt."""
+
     if attempt.fencing_token != fencing_token:
         raise StaleTaskAttemptError(
             "Invalid fencing token."
@@ -158,10 +171,38 @@ def _validate_current_attempt(
             "Task attempt has no active lease."
         )
 
-    if attempt.lease_expires_at <= _utc_now():
+    if attempt.lease_expires_at <= now:
         raise StaleTaskAttemptError(
             "Task attempt lease has expired."
         )
+
+
+async def _release_worker_capacity(
+    db: AsyncSession,
+    *,
+    attempt: TaskAttempt,
+) -> None:
+    """Release one worker concurrency slot."""
+
+    if attempt.worker_instance_id is None:
+        return
+
+    worker = await _get_worker(
+        db,
+        worker_instance_id=attempt.worker_instance_id,
+    )
+
+    if worker.active_tasks <= 0:
+        raise TaskAttemptServiceError(
+            "Worker active task counter is inconsistent."
+        )
+
+    worker.active_tasks -= 1
+
+
+# ---------------------------------------------------------------------
+# Create task attempt
+# ---------------------------------------------------------------------
 
 
 async def create_task_attempt(
@@ -179,6 +220,7 @@ async def create_task_attempt(
             "Lease duration must be positive."
         )
 
+    # Lock order: Node -> Worker.
     node_execution = await _get_node_execution(
         db,
         execution_id=execution_id,
@@ -205,7 +247,9 @@ async def create_task_attempt(
             "Worker has reached its maximum concurrency."
         )
 
-    if node_execution.attempt_count >= node_execution.max_retries + 1:
+    maximum_attempts = node_execution.max_retries + 1
+
+    if node_execution.attempt_count >= maximum_attempts:
         raise InvalidTaskAttemptStateError(
             "Maximum task attempts have been reached."
         )
@@ -214,8 +258,8 @@ async def create_task_attempt(
 
     attempt_number = node_execution.attempt_count + 1
 
-    # The attempt number acts as a monotonically increasing
-    # fencing token for this node execution.
+    # The node row lock serializes attempt-number generation.
+    # Therefore, each new attempt receives a higher token.
     fencing_token = attempt_number
 
     attempt = TaskAttempt(
@@ -229,19 +273,23 @@ async def create_task_attempt(
             seconds=lease_duration_seconds
         ),
         heartbeat_at=now,
-        input_data=node_execution.input_data,
+        input_data=node_execution.input_data or {},
     )
 
     node_execution.attempt_count = attempt_number
-    node_execution.status = "RUNNING"
-    node_execution.started_at = node_execution.started_at or now
 
+    # Do not mark the node RUNNING until the worker starts it.
     worker.active_tasks += 1
 
     db.add(attempt)
     await db.flush()
 
     return attempt
+
+
+# ---------------------------------------------------------------------
+# Start task attempt
+# ---------------------------------------------------------------------
 
 
 async def start_task_attempt(
@@ -252,8 +300,11 @@ async def start_task_attempt(
     attempt_id: UUID,
     fencing_token: int,
 ) -> TaskAttempt:
-    """Mark a claimed task attempt as running."""
+    """Start a claimed task attempt."""
 
+    now = _utc_now()
+
+    # Lock order: Node -> Attempt.
     node_execution = await _get_node_execution(
         db,
         execution_id=execution_id,
@@ -270,6 +321,7 @@ async def start_task_attempt(
         node_execution,
         attempt,
         fencing_token,
+        now=now,
     )
 
     if attempt.status != "CLAIMED":
@@ -277,15 +329,28 @@ async def start_task_attempt(
             "Only claimed attempts can be started."
         )
 
-    now = _utc_now()
+    if node_execution.status != "QUEUED":
+        raise InvalidTaskAttemptStateError(
+            "Node execution is not queued."
+        )
 
     attempt.status = "RUNNING"
     attempt.started_at = now
     attempt.heartbeat_at = now
 
+    node_execution.status = "RUNNING"
+    node_execution.started_at = (
+        node_execution.started_at or now
+    )
+
     await db.flush()
 
     return attempt
+
+
+# ---------------------------------------------------------------------
+# Heartbeat
+# ---------------------------------------------------------------------
 
 
 async def heartbeat_task_attempt(
@@ -297,13 +362,16 @@ async def heartbeat_task_attempt(
     fencing_token: int,
     lease_duration_seconds: int = 60,
 ) -> TaskAttempt:
-    """Extend the lease of an active task attempt."""
+    """Renew the lease of an active task attempt."""
 
     if lease_duration_seconds <= 0:
         raise TaskAttemptValidationError(
             "Lease duration must be positive."
         )
 
+    now = _utc_now()
+
+    # Lock order: Node -> Attempt.
     node_execution = await _get_node_execution(
         db,
         execution_id=execution_id,
@@ -320,9 +388,13 @@ async def heartbeat_task_attempt(
         node_execution,
         attempt,
         fencing_token,
+        now=now,
     )
 
-    now = _utc_now()
+    if attempt.status != "RUNNING":
+        raise InvalidTaskAttemptStateError(
+            "Only running attempts can send heartbeats."
+        )
 
     attempt.heartbeat_at = now
     attempt.lease_expires_at = now + timedelta(
@@ -334,6 +406,11 @@ async def heartbeat_task_attempt(
     return attempt
 
 
+# ---------------------------------------------------------------------
+# Complete task attempt
+# ---------------------------------------------------------------------
+
+
 async def complete_task_attempt(
     db: AsyncSession,
     *,
@@ -342,7 +419,7 @@ async def complete_task_attempt(
     attempt_id: UUID,
     fencing_token: int,
     success: bool,
-    output_data: dict | None = None,
+    output_data: dict[str, Any] | None = None,
     error_code: str | None = None,
     error_message: str | None = None,
     retry_delay_seconds: int = 30,
@@ -359,6 +436,9 @@ async def complete_task_attempt(
             "A failed attempt must include an error code or message."
         )
 
+    now = _utc_now()
+
+    # Lock order: Node -> Attempt -> Worker.
     node_execution = await _get_node_execution(
         db,
         execution_id=execution_id,
@@ -375,6 +455,7 @@ async def complete_task_attempt(
         node_execution,
         attempt,
         fencing_token,
+        now=now,
     )
 
     if attempt.status != "RUNNING":
@@ -382,22 +463,14 @@ async def complete_task_attempt(
             "Only running attempts can be completed."
         )
 
-    now = _utc_now()
+    if node_execution.status != "RUNNING":
+        raise InvalidTaskAttemptStateError(
+            "Node execution is not running."
+        )
 
     attempt.completed_at = now
     attempt.lease_expires_at = None
     attempt.output_data = output_data
-
-    worker = None
-
-    if attempt.worker_instance_id is not None:
-        worker = await _get_worker(
-            db,
-            worker_instance_id=attempt.worker_instance_id,
-        )
-
-    if worker is not None:
-        worker.active_tasks = max(0, worker.active_tasks - 1)
 
     if success:
         attempt.status = "SUCCEEDED"
@@ -423,7 +496,10 @@ async def complete_task_attempt(
             node_execution.next_retry_at = (
                 now + timedelta(seconds=retry_delay_seconds)
             )
+            node_execution.error_code = error_code
+            node_execution.error_message = error_message
             node_execution.completed_at = None
+
         else:
             node_execution.status = "FAILED"
             node_execution.error_code = error_code
@@ -431,6 +507,149 @@ async def complete_task_attempt(
             node_execution.next_retry_at = None
             node_execution.completed_at = now
 
+    await _release_worker_capacity(
+        db,
+        attempt=attempt,
+    )
+
     await db.flush()
 
     return attempt
+
+
+# ---------------------------------------------------------------------
+# Recover expired task attempts
+# ---------------------------------------------------------------------
+
+
+async def recover_expired_task_attempts(
+    db: AsyncSession,
+    *,
+    batch_size: int = 100,
+    retry_delay_seconds: int = 30,
+) -> list[TaskAttempt]:
+    """Abandon expired attempts and safely release worker capacity."""
+
+    if not 1 <= batch_size <= 1000:
+        raise TaskAttemptValidationError(
+            "Batch size must be between 1 and 1000."
+        )
+
+    if retry_delay_seconds < 0:
+        raise TaskAttemptValidationError(
+            "Retry delay cannot be negative."
+        )
+
+    now = _utc_now()
+
+    # First retrieve candidate IDs without locking attempts.
+    # Each candidate is then locked in the consistent order:
+    # Node -> Attempt -> Worker.
+    statement = (
+        select(
+            TaskAttempt.id,
+            TaskAttempt.node_execution_id,
+        )
+        .where(
+            TaskAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
+            TaskAttempt.lease_expires_at <= now,
+        )
+        .order_by(
+            TaskAttempt.lease_expires_at,
+            TaskAttempt.id,
+        )
+        .limit(batch_size)
+    )
+
+    result = await db.execute(statement)
+    candidates = result.all()
+
+    recovered_attempts: list[TaskAttempt] = []
+
+    for attempt_id, node_execution_id in candidates:
+
+        # Find the parent execution ID.
+        # The node is locked before the attempt.
+        node_statement = (
+            select(NodeExecution)
+            .where(NodeExecution.id == node_execution_id)
+        )
+
+        node_result = await db.execute(node_statement)
+        node_record = node_result.scalar_one_or_none()
+
+        if node_record is None:
+            continue
+
+        node_execution = await _get_node_execution(
+            db,
+            execution_id=node_record.execution_id,
+            node_execution_id=node_execution_id,
+        )
+
+        attempt = await _get_task_attempt(
+            db,
+            node_execution_id=node_execution_id,
+            attempt_id=attempt_id,
+        )
+
+        # Another recovery process may already have handled it.
+        if attempt.status not in ACTIVE_ATTEMPT_STATUSES:
+            continue
+
+        if (
+            attempt.lease_expires_at is None
+            or attempt.lease_expires_at > now
+        ):
+            continue
+
+        # Mark the expired attempt as abandoned.
+        attempt.status = "ABANDONED"
+        attempt.completed_at = now
+        attempt.lease_expires_at = None
+        attempt.error_code = "LEASE_EXPIRED"
+        attempt.error_message = (
+            "Worker lease expired before task completion."
+        )
+
+        await _release_worker_capacity(
+            db,
+            attempt=attempt,
+        )
+
+        # Only the latest attempt may change the node state.
+        if (
+            node_execution.attempt_count == attempt.fencing_token
+            and node_execution.status in {"QUEUED", "RUNNING"}
+        ):
+            can_retry = (
+                attempt.attempt_number
+                <= node_execution.max_retries
+            )
+
+            if can_retry:
+                node_execution.status = "RETRY_WAIT"
+                node_execution.next_retry_at = (
+                    now + timedelta(seconds=retry_delay_seconds)
+                )
+                node_execution.completed_at = None
+                node_execution.error_code = "LEASE_EXPIRED"
+                node_execution.error_message = (
+                    "Task will be retried after lease expiration."
+                )
+
+            else:
+                node_execution.status = "FAILED"
+                node_execution.next_retry_at = None
+                node_execution.completed_at = now
+                node_execution.error_code = "LEASE_EXPIRED"
+                node_execution.error_message = (
+                    "Task failed because its worker lease expired "
+                    "and no retries remain."
+                )
+
+        recovered_attempts.append(attempt)
+
+    await db.flush()
+
+    return recovered_attempts
