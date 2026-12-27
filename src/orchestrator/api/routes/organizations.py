@@ -22,7 +22,6 @@ from orchestrator.services.organization_service import (
     update_organization,
 )
 
-
 router = APIRouter(
     prefix="/organizations",
     tags=["Organizations"],

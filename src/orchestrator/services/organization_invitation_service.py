@@ -12,7 +12,6 @@ from orchestrator.db.models.organization_invitation import OrganizationInvitatio
 from orchestrator.db.models.organization_membership import OrganizationMembership
 from orchestrator.db.models.user import User
 
-
 INVITATION_EXPIRY_DAYS = 7
 
 

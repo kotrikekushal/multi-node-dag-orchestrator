@@ -1,8 +1,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
-
+from pydantic import BaseModel
 
 OrganizationRole = Literal["admin", "operator", "viewer"]
 

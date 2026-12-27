@@ -1,16 +1,15 @@
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
+from conftest import TestSessionFactory
 from sqlalchemy import select
 
-from conftest import TestSessionFactory
 from orchestrator.db.models.node_execution import NodeExecution
 from orchestrator.db.models.task_attempt import TaskAttempt
 from orchestrator.db.models.worker_instance import WorkerInstance
 from orchestrator.services.task_attempt_service import (
-    InvalidTaskAttemptStateError,
     StaleTaskAttemptError,
     TaskAttemptValidationError,
     WorkerUnavailableError,
@@ -43,7 +42,7 @@ async def create_worker(db, max_concurrency=2):
         active_tasks=0,
         capabilities={},
         metadata_json={},
-        last_heartbeat_at=datetime.now(timezone.utc),
+        last_heartbeat_at=datetime.now(UTC),
     )
     db.add(worker)
     await db.flush()
@@ -415,7 +414,7 @@ def test_recover_expired_task_attempt(client, execution_context):
             )
 
             attempt.lease_expires_at = (
-                datetime.now(timezone.utc) - timedelta(seconds=10)
+                datetime.now(UTC) - timedelta(seconds=10)
             )
 
             await db.commit()

@@ -16,16 +16,21 @@ from orchestrator.schemas.organization import OrganizationMembershipResponse
 from orchestrator.schemas.organization_invitation import (
     OrganizationInvitationAccept,
     OrganizationInvitationCreate,
-    OrganizationInvitationResponse,
     OrganizationInvitationCreatedResponse,
+    OrganizationInvitationResponse,
+)
+from orchestrator.services.organization_invitation_service import (
+    accept_organization_invitation as accept_invitation_service,
 )
 from orchestrator.services.organization_invitation_service import (
     create_organization_invitation as create_invitation_service,
+)
+from orchestrator.services.organization_invitation_service import (
     get_organization_invitations as get_invitations_service,
-    accept_organization_invitation as accept_invitation_service,
+)
+from orchestrator.services.organization_invitation_service import (
     revoke_organization_invitation as revoke_invitation_service,
 )
-
 
 router = APIRouter(
     prefix="/organizations/{organization_id}/invitations",

@@ -3,7 +3,9 @@ import re
 import uuid
 from datetime import datetime
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 OrganizationRole = Literal["admin", "operator", "viewer"]
 MembershipStatus = Literal["active", "suspended", "removed"]
 

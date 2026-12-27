@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -123,7 +123,7 @@ async def schedule_ready_nodes(
         execution_id=execution_id,
     )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Retrieve all nodes to evaluate their dependencies.
     all_nodes_statement = select(NodeExecution).where(

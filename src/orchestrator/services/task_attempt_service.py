@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from orchestrator.db.models.node_execution import NodeExecution
 from orchestrator.db.models.task_attempt import TaskAttempt
 from orchestrator.db.models.worker_instance import WorkerInstance
-
 
 # ---------------------------------------------------------------------
 # Custom exceptions
@@ -61,7 +60,7 @@ ACTIVE_ATTEMPT_STATUSES = {"CLAIMED", "RUNNING"}
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 async def _get_node_execution(

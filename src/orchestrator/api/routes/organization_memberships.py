@@ -25,7 +25,6 @@ from orchestrator.services.organization_membership_service import (
     suspend_member,
 )
 
-
 router = APIRouter(
     prefix="/organizations/{organization_id}/members",
     tags=["Organization Memberships"],

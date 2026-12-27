@@ -1,5 +1,7 @@
 import asyncio
 import sys
+from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,16 +17,14 @@ from orchestrator.core.config import get_settings
 from orchestrator.core.database import get_db_session
 from orchestrator.db import models  # noqa: F401
 from orchestrator.db.base import Base
-from orchestrator.main import app
-from uuid import uuid4
-from datetime import datetime, timezone
 from orchestrator.db.models.organization import Organization
 from orchestrator.db.models.organization_membership import OrganizationMembership
 from orchestrator.db.models.user import User
 from orchestrator.db.models.workflow import Workflow
-from orchestrator.db.models.workflow_execution import WorkflowExecution
 from orchestrator.db.models.workflow_version import WorkflowVersion
+from orchestrator.main import app
 from orchestrator.services.execution_service import create_workflow_execution
+
 
 def pytest_configure():
     # Psycopg async requires a SelectorEventLoop on Windows.
@@ -168,7 +168,7 @@ def execution_context(client):
                 },
                 status="published",
                 created_by=user.id,
-                published_at=datetime.now(timezone.utc),
+                published_at=datetime.now(UTC),
             )
             db.add(version)
             await db.flush()

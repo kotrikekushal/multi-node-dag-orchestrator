@@ -1,12 +1,11 @@
 
 import asyncio
 
+from conftest import TestSessionFactory
 from sqlalchemy import select
 
-from conftest import TestSessionFactory
 from orchestrator.db.models.organization_membership import OrganizationMembership
 from orchestrator.db.models.user import User
-
 
 BASE_URL = "/organizations"
 AUTH_URL = "/auth"

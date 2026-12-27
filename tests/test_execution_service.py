@@ -1,10 +1,10 @@
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from conftest import TestSessionFactory
 from sqlalchemy import select
 
-from conftest import TestSessionFactory
 from orchestrator.db.models.execution_event import ExecutionEvent
 from orchestrator.db.models.node_execution import NodeExecution
 from orchestrator.db.models.outbox_event import OutboxEvent
@@ -181,7 +181,7 @@ def test_reject_past_deadline(client, execution_context):
                 workflow_id=context["workflow_id"],
                 workflow_version_id=context["workflow_version_id"],
                 triggered_by_user_id=context["user_id"],
-                deadline_at=datetime.now(timezone.utc)
+                deadline_at=datetime.now(UTC)
                 - timedelta(minutes=1),
             )
 

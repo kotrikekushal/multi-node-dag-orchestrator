@@ -1,15 +1,14 @@
 
 from fastapi import FastAPI
 
+from orchestrator.api.routes import organization_invitations, organization_memberships
 from orchestrator.api.routes.auth import router as auth_router
-from orchestrator.core.config import get_settings
 from orchestrator.api.routes.organizations import router as organizations_router
-from orchestrator.api.routes import organization_memberships
-from orchestrator.api.routes import organization_invitations
-from orchestrator.api.routes.workflows import router as workflows_router
 from orchestrator.api.routes.workflow_versions import (
     router as workflow_versions_router,
 )
+from orchestrator.api.routes.workflows import router as workflows_router
+from orchestrator.core.config import get_settings
 
 settings = get_settings()
 

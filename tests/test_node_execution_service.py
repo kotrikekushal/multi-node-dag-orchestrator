@@ -1,10 +1,10 @@
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from conftest import TestSessionFactory
 from sqlalchemy import select
 
-from conftest import TestSessionFactory
 from orchestrator.db.models.node_execution import NodeExecution
 from orchestrator.services.node_execution_service import (
     InvalidNodeExecutionTransitionError,
@@ -110,7 +110,7 @@ def test_transition_running_to_succeeded(client, execution_context):
 def test_transition_running_to_retry_wait(client, execution_context):
     execution_id = execution_context["execution_id"]
     node_id = asyncio.run(get_node_id(execution_id))
-    retry_at = datetime.now(timezone.utc) + timedelta(seconds=30)
+    retry_at = datetime.now(UTC) + timedelta(seconds=30)
 
     async def transition():
         async with TestSessionFactory() as db:

@@ -1,11 +1,11 @@
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
+from conftest import TestSessionFactory
 from sqlalchemy import select
 
-from conftest import TestSessionFactory
 from orchestrator.db.models.node_execution import NodeExecution
 from orchestrator.db.models.outbox_event import OutboxEvent
 from orchestrator.db.models.workflow_execution import WorkflowExecution
@@ -70,7 +70,7 @@ def test_schedule_dependent_node_after_parent_succeeds(
         async with TestSessionFactory() as db:
             parent = await get_node(db, execution_id, "node_a")
             parent.status = "SUCCEEDED"
-            parent.completed_at = datetime.now(timezone.utc)
+            parent.completed_at = datetime.now(UTC)
             await db.commit()
 
     asyncio.run(mark_parent_succeeded())
@@ -118,7 +118,7 @@ def test_schedule_retry_when_retry_time_has_arrived(
             node = await get_node(db, execution_id, "node_a")
             node.status = "RETRY_WAIT"
             node.next_retry_at = (
-                datetime.now(timezone.utc) - timedelta(seconds=5)
+                datetime.now(UTC) - timedelta(seconds=5)
             )
             await db.flush()
 
@@ -164,7 +164,7 @@ def test_reject_terminal_execution(client, execution_context):
         async with TestSessionFactory() as db:
             execution = await db.get(WorkflowExecution, execution_id)
             execution.status = "SUCCEEDED"
-            execution.completed_at = datetime.now(timezone.utc)
+            execution.completed_at = datetime.now(UTC)
             await db.commit()
 
     asyncio.run(mark_terminal())

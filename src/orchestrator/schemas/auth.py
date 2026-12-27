@@ -24,27 +24,12 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
 
+
 class SignupResponse(BaseModel):
     id: str
     email: EmailStr
     message: str
 
-class AuthSessionResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    created_at: datetime
-    last_used_at: datetime | None
-    absolute_expires_at: datetime
-
-
-class MessageResponse(BaseModel):
-    message: str
-
-
-class LogoutAllResponse(BaseModel):
-    message: str
-    revoked_sessions: int
 
 class AuthSessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

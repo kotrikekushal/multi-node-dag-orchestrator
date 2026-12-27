@@ -12,7 +12,6 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
-
     app_name: str = "Multi-Node DAG Orchestrator"
     environment: str = "development"
     log_level: str = "INFO"

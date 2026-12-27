@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -122,7 +122,7 @@ async def transition_node_execution(
             f"Transition from {current_status} to {new_status} is not allowed."
         )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if new_status == "RUNNING":
         node_execution.started_at = node_execution.started_at or now

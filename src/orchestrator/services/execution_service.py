@@ -5,12 +5,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from orchestrator.db.models.execution_event import ExecutionEvent
@@ -123,7 +122,7 @@ async def create_workflow_execution(
         if deadline_at.tzinfo is None:
             raise ValueError("deadline_at must be timezone-aware.")
 
-        if deadline_at <= datetime.now(timezone.utc):
+        if deadline_at <= datetime.now(UTC):
             raise ValueError("deadline_at must be in the future.")
 
     request_hash = _request_hash(

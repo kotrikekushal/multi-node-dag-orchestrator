@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from orchestrator.db.models.organization import Organization
 from orchestrator.db.models.organization_membership import OrganizationMembership
 
-
 OrganizationRole = Literal["admin", "operator", "viewer"]
 
 
