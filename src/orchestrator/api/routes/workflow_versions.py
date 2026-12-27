@@ -42,7 +42,7 @@ async def create_workflow_version_endpoint(
             db=db,
             organization_id=organization_id,
             workflow_id=workflow_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
             definition=data.definition,
         )
 
@@ -95,7 +95,7 @@ async def list_workflow_versions_endpoint(
             db=db,
             organization_id=organization_id,
             workflow_id=workflow_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
             offset=offset,
             limit=limit,
         )
@@ -134,7 +134,7 @@ async def get_workflow_version_endpoint(
             organization_id=organization_id,
             workflow_id=workflow_id,
             version_id=version_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
         )
 
         return version
@@ -171,7 +171,7 @@ async def publish_workflow_version_endpoint(
             organization_id=organization_id,
             workflow_id=workflow_id,
             version_id=version_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
         )
 
         await db.commit()
