@@ -41,7 +41,7 @@ async def create_workflow_endpoint(
         workflow = await create_workflow(
             db=db,
             organization_id=organization_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
             data=data,
         )
 
@@ -77,7 +77,7 @@ async def list_workflows_endpoint(
         workflows = await list_workflows(
             db=db,
             organization_id=organization_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
             offset=offset,
             limit=limit,
         )
@@ -106,7 +106,7 @@ async def get_workflow_endpoint(
             db=db,
             organization_id=organization_id,
             workflow_id=workflow_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
         )
 
         return workflow
@@ -142,7 +142,7 @@ async def update_workflow_endpoint(
             db=db,
             organization_id=organization_id,
             workflow_id=workflow_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
             data=data,
         )
 
@@ -193,7 +193,7 @@ async def archive_workflow_endpoint(
             db=db,
             organization_id=organization_id,
             workflow_id=workflow_id,
-            user_id=current_user.user.id,
+            user_id=current_user.id,
         )
 
         await db.commit()
