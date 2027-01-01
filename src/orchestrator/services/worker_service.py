@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from orchestrator.db.models.worker_instance import WorkerInstance
 
-
 # ============================================================
 # Exceptions
 # ============================================================
