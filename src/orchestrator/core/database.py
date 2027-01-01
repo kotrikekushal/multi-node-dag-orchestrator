@@ -24,3 +24,8 @@ SessionFactory = async_sessionmaker(
 async def get_db_session():
     async with SessionFactory() as session:
         yield session
+
+
+async def get_db_session():
+    async with SessionFactory() as session:
+        yield session
